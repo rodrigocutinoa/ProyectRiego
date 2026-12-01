@@ -1,4 +1,57 @@
-# Retomar desde aquí (2026-11-17)
+# Retomar desde aquí (2026-11-30)
+
+**Ahora se trabaja en una ThinkPad L14 con Windows.** Empezar por la primera sección. Las instrucciones para Mac se conservan más abajo.
+
+## Para continuar (2026-11-30, ThinkPad L14 con Windows)
+
+### Reunión con el profesor (2026-11-30 en la tarde)
+
+**Qué mostrar:**
+- [ENTREGA.md](https://github.com/rodrigocutinoa/RiegoIoT-App/blob/main/ENTREGA.md): resumen frente a lo pedido en el [issue #1](https://github.com/rodrigocutinoa/RiegoIoT-App/issues/1).
+- Hitos 0 a 8 listos y pruebas P1–P14, 14 de 14, con captura cada una (hechas en el Mac el 2026-11-18).
+- [Guion de la demo](https://github.com/rodrigocutinoa/RiegoIoT-App/blob/main/docs/DEMO.md), ensayado con dos emuladores en el Mac.
+- Reportes [#114](https://github.com/Rixmerz/hertzbench/issues/114), [#115](https://github.com/Rixmerz/hertzbench/issues/115) y [#116](https://github.com/Rixmerz/hertzbench/issues/116), cerrados por el profesor; el #115 quedó corregido en hertzbench.
+
+**Qué preguntar o confirmar:**
+- [ ] ¿Revisó la entrega? El issue #1 sigue abierto y sin respuesta suya al aviso.
+- [ ] La EVA2 es en pareja (Jenniffer y Rodrigo).
+- [ ] ¿Espera un ESP32 emulado, o basta con el nodo simulado y la app en el rol Nodo?
+- [ ] Fecha y formato de la demostración, y en qué equipo se presenta.
+- [ ] ¿Está enviada la tarea en el AAI?
+- [ ] ¿Le sirve un reporte de la prueba en Windows? Su documentación dice que ahí todavía no ha arrancado un emulador.
+
+**Ojo:** al 2026-11-30 la app y la simulación **no corren en la ThinkPad**. Para mostrar algo en vivo hay que usar el Mac o preparar antes este equipo.
+
+### Revisión del equipo (sin instalar nada todavía)
+
+- **Repo:** `main` en `b31e947`, al día con GitHub antes de esta nota.
+- **Equipo:** ThinkPad L14 Gen 4, i7-1355U, 24 GB de RAM, 383 GB libres, Iris Xe, Windows 11 Pro.
+- **Instalado:** git y VS Code con Claude Code.
+- **Falta:** clonar RiegoIoT-App (al lado de ProyectRiego), Android Studio con SDK y emuladores, hertzbench, Deno, GitHub CLI, mosquitto (para probar el puente a mano) y la guía del profesor en `_Document/`.
+- **Plataforma de hipervisor de Windows:** desactivada.
+- **MCP de hertzbench:** no conecta porque el binario no está instalado.
+
+### Problemas al pasar de Mac a Windows
+
+1. El emulador necesita la Plataforma de hipervisor activada (como administrador y con reinicio) y una imagen x86_64 en vez de arm64.
+2. `preparar-mac.sh`, `probar-puente.sh` y `scripts/demo-emuladores.sh` (en la app) están hechos para macOS.
+3. Los `.sh` quedan con CRLF al clonar en Windows; falta un `.gitattributes`.
+4. El Mac usaba un hertzbench anterior a la 0.4.1 y la actual es la 0.4.4. Desde la 0.4.2 el broker corta clientes inactivos, publica el *Last Will* y cierra sesiones duplicadas: hay que repetir al menos la P6 y ensayar la demo.
+5. Las cuentas y el historial quedaron en los emuladores del Mac.
+6. Iris Xe no cumple el mínimo oficial para el emulador (4 GB de VRAM) y no se recomiendan los procesadores serie U. Plan B: un solo emulador con `riego-mqtt.yaml`.
+7. El README y `DEMO.md` de la app solo explican macOS, y su `CLAUDE.md` tiene pendientes antiguos.
+
+### Plan propuesto (falta aprobarlo)
+
+1. Instalar Android Studio, Deno y GitHub CLI con `winget`.
+2. Activar la Plataforma de hipervisor (PowerShell como administrador: `Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All`) y reiniciar.
+3. Descargar `hertzbench-windows-x64.exe` 0.4.4, verificar su SHA256 y dejarlo como `hertzbench.exe` en el PATH. El `.mcp.json` sirve sin cambios.
+4. Clonar RiegoIoT-App al lado de ProyectRiego.
+5. Descargar el SDK y crear los emuladores `Medium_Phone_API_37.0` y `Nodo_Riego`.
+6. Compilar, correr las pruebas unitarias, repetir la P6 y ensayar la demo.
+7. Crear los scripts para Windows y actualizar la documentación.
+
+## Instrucciones para Mac (sesiones anteriores)
 
 > **Para seguir en el Mac nuevo:**
 >
