@@ -2,11 +2,12 @@
 
 **Aplicaciones Móviles para IoT (TI3V42) – INACAP**
 
-El repositorio tiene dos versiones del mismo prototipo. Las dos usan el mismo protocolo de mensajes, las mismas medidas de seguridad y los mismos modos de operación (AUTO, MANUAL y SEGURO). Solo cambian la placa y la forma de comunicarse.
+El repositorio tiene tres versiones del mismo prototipo, todas con los modos AUTO, MANUAL y SEGURO. Las dos de la EVA1 comparten su propio protocolo de mensajes; la de la EVA3 usa el protocolo cifrado de la app Android, para que la app controle el ESP32 directamente.
 
 | Versión | Hardware | Comunicación inalámbrica | Cómo se prueba | Carpeta |
 |---|---|---|---|---|
-| **ESP32 + WiFi** (versión entregada) | 2 × ESP32, DHT22, potenciómetro como sensor de suelo, relé y LEDs | WiFi + MQTT (`broker.hivemq.com`) | Simulación en **Wokwi** | [esp32_wokwi/](esp32_wokwi/) |
+| **ESP32 + WiFi, protocolo de la app** (EVA3, versión corregida) | 1 × ESP32, DHT22, potenciómetro como sensor de suelo, relé y LEDs | WiFi + MQTT con AES-GCM, igual que RiegoIoT-App (`broker.hivemq.com`) | Simulación en **Wokwi** + app o [panel de prueba](esp32_wokwi/nodo_riego/panel-prueba.html) | [esp32_wokwi/nodo_riego/](esp32_wokwi/nodo_riego/) |
+| **ESP32 + WiFi** (EVA1) | 2 × ESP32, DHT22, potenciómetro como sensor de suelo, relé y LEDs | WiFi + MQTT (`broker.hivemq.com`) | Simulación en **Wokwi** | [esp32_wokwi/](esp32_wokwi/) |
 | **Arduino UNO + Bluetooth** | 2 × Arduino UNO, 2 × HC-05, DHT22, sensor capacitivo de suelo, relé y bomba | Bluetooth SPP (HC-05 maestro/esclavo) | Placas físicas | [arduino_uno_hc05/](arduino_uno_hc05/) |
 
 Cada carpeta tiene su propio README con todas las secciones que pide la evaluación: integrantes, componentes, diagrama, formato de mensajes, brechas de seguridad, prácticas OT y video.

@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "author": "EVA3 TI3V42 - Nodo de riego (protocolo RiegoIoT-App)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": 10,
+      "left": -170,
+      "attrs": {
+        "temperature": "24",
+        "humidity": "55"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": 175,
+      "left": -185,
+      "attrs": {
+        "value": "512"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt1",
+      "top": 250,
+      "left": -200,
+      "attrs": {
+        "text": "Humedad suelo"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "rele1",
+      "top": 10,
+      "left": 200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 40,
+      "left": 345,
+      "rotate": 0,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledBomba",
+      "top": -20,
+      "left": 400,
+      "attrs": {
+        "color": "blue",
+        "label": "BOMBA"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 215,
+      "left": 245,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledFalla",
+      "top": 150,
+      "left": 240,
+      "attrs": {
+        "color": "red",
+        "label": "FALLA"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "dht1:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "dht1:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "dht1:SDA",
+      "esp:15",
+      "green",
+      []
+    ],
+    [
+      "pot1:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot1:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pot1:SIG",
+      "esp:34",
+      "orange",
+      []
+    ],
+    [
+      "rele1:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "rele1:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "rele1:IN",
+      "esp:26",
+      "purple",
+      []
+    ],
+    [
+      "rele1:COM",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "rele1:NO",
+      "r1:2",
+      "blue",
+      []
+    ],
+    [
+      "r1:1",
+      "ledBomba:A",
+      "blue",
+      []
+    ],
+    [
+      "ledBomba:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:4",
+      "ledFalla:A",
+      "red",
+      []
+    ],
+    [
+      "ledFalla:C",
+      "r2:1",
+      "black",
+      []
+    ],
+    [
+      "r2:2",
+      "esp:GND.3",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

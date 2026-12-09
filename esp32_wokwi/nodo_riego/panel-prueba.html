@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de prueba RiegoIoT</title>
+<!-- Herramienta de prueba: hace de Panel con el mismo protocolo de RiegoIoT-App
+     (PBKDF2 + AES-GCM con el tópico como AAD, igual que hertzbench/cifrar.ts).
+     Sirve para validar el nodo ESP32 de Wokwi sin el emulador Android. -->
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+  :root { --fondo:#f6f7f5; --texto:#1d2420; --borde:#cfd6d1; --ok:#1f7a4d; --mal:#b3261e; --tarjeta:#fff; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .nota { color:#5b665f; font-size:13px; margin:0 0 12px; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .datos { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
+  .dato b { display:block; font-size:22px; }
+  button, input { font:inherit; padding:6px 10px; border-radius:8px; border:1px solid var(--borde); background:#fff; }
+  button { cursor:pointer; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #registro { font:12px/1.45 ui-monospace, monospace; max-height:260px; overflow:auto; white-space:pre-wrap; }
+  .ok { color:var(--ok); } .mal { color:var(--mal); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel de prueba RiegoIoT</h1>
+  <p class="nota">Mismo protocolo que la app (rol Panel): riego/lectura, riego/estado/#, riego/ack y riego/cmd, cifrados con AES-GCM.</p>
+  <div class="tarjeta fila">
+    <label>Código <input id="codigo" value="123456" size="6"></label>
+    <button id="conectar">Conectar a broker.hivemq.com</button>
+    <span id="enlace">Desconectado</span>
+  </div>
+  <div class="tarjeta datos">
+    <div class="dato">Suelo<b id="suelo">–</b></div>
+    <div class="dato">Temperatura<b id="temp">–</b></div>
+    <div class="dato">Bomba<b id="bomba">–</b></div>
+    <div class="dato">Modo<b id="modo">–</b></div>
+    <div class="dato">Umbral<b id="umbral">–</b></div>
+    <div class="dato">Nodo<b id="nodo">–</b></div>
+  </div>
+  <div class="tarjeta fila">
+    <button data-cmd="bomba;ON">Bomba ON</button>
+    <button data-cmd="bomba;OFF">Bomba OFF</button>
+    <button data-cmd="modo;AUTO">Modo AUTO</button>
+    <input id="nuevoUmbral" value="50" size="3"><button id="enviarUmbral">Cambiar umbral</button>
+  </div>
+  <div class="tarjeta fila">
+    <span>Pruebas de seguridad:</span>
+    <button id="otroCodigo">Comando con otro código</button>
+    <button id="viejo">Comando de hace 60 s</button>
+    <button id="otroTopico">Mensaje de riego/estado en riego/cmd</button>
+  </div>
+  <div class="tarjeta"><div id="registro"></div></div>
+</main>
+<script>
+const enc = new TextEncoder(), dec = new TextDecoder();
+let cliente, clave;
+const $ = (id) => document.getElementById(id);
+
+function log(texto, clase) {
+  const d = document.createElement('div');
+  d.textContent = new Date().toLocaleTimeString('es-CL') + '  ' + texto;
+  if (clase) d.className = clase;
+  $('registro').prepend(d);
+}
+
+async function derivar(codigo) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(codigo), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('RiegoIoT-v1'), iterations: 120000 },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function sellar(k, topico, linea, hora = Date.now()) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(topico), tagLength: 128 },
+    k, enc.encode(`${hora}|${linea}`)));
+  const todo = new Uint8Array(12 + c.length); todo.set(iv); todo.set(c, 12);
+  return btoa(String.fromCharCode(...todo));
+}
+
+async function abrir(topico, b64) {
+  try {
+    const d = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const t = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12), additionalData: enc.encode(topico), tagLength: 128 }, clave, d.slice(12));
+    return dec.decode(t);
+  } catch { return null; }
+}
+
+$('conectar').onclick = async () => {
+  if (!/^\d{6}$/.test($('codigo').value)) return log('El código debe tener 6 dígitos', 'mal');
+  $('enlace').textContent = 'Derivando clave…';
+  clave = await derivar($('codigo').value);
+  cliente = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { clientId: 'riegoiot-panel-web-' + Math.random().toString(16).slice(2, 8), keepalive: 10 });
+  cliente.on('connect', () => {
+    $('enlace').textContent = 'Conectado'; $('enlace').className = 'ok';
+    cliente.subscribe(['riego/lectura', 'riego/estado/#', 'riego/ack']);
+    log('Conectado a broker.hivemq.com y suscrito a riego/lectura, riego/estado/# y riego/ack', 'ok');
+  });
+  cliente.on('close', () => { $('enlace').textContent = 'Desconectado'; $('enlace').className = 'mal'; });
+  cliente.on('message', async (topico, carga) => {
+    const texto = await abrir(topico, carga.toString());
+    if (texto === null) return log(`[RECHAZADO] ${topico}: no se pudo descifrar`, 'mal');
+    const [, linea] = texto.split('|');
+    const [tipo, k, v] = linea.split(';');
+    log(`[RX] ${topico}  ${linea}`, tipo === 'ACK' ? 'ok' : '');
+    if (k === 'suelo') $('suelo').textContent = v + ' %';
+    if (k === 'temp') $('temp').textContent = v + ' °C';
+    if (k === 'bomba') $('bomba').textContent = v;
+    if (k === 'modo') $('modo').textContent = v;
+    if (k === 'umbral') $('umbral').textContent = v + ' %';
+    if (k === 'enlace') { $('nodo').textContent = 'CAÍDO'; $('nodo').className = 'mal'; }
+    else if (tipo === 'LECTURA' || tipo === 'ACK') { $('nodo').textContent = 'En línea'; $('nodo').className = 'ok'; }
+  });
+};
+
+async function comando(linea, opciones = {}) {
+  if (!cliente?.connected) return log('Primero conecta el panel', 'mal');
+  const k = opciones.clave || clave;
+  const topico = opciones.topicoCifrado || 'riego/cmd';
+  cliente.publish('riego/cmd', await sellar(k, topico, linea, opciones.hora));
+  log(`[TX] riego/cmd  ${linea}${opciones.nota ? '  (' + opciones.nota + ')' : ''}`);
+}
+
+document.querySelectorAll('[data-cmd]').forEach((b) => b.onclick = () => comando('CMD;' + b.dataset.cmd));
+$('enviarUmbral').onclick = () => comando('CMD;umbral;' + $('nuevoUmbral').value);
+$('otroCodigo').onclick = async () => comando('CMD;bomba;ON', { clave: await derivar('999999'), nota: 'cifrado con el código 999999' });
+$('viejo').onclick = () => comando('CMD;bomba;ON', { hora: Date.now() - 60000, nota: 'hora de hace 60 s' });
+$('otroTopico').onclick = () => comando('CMD;bomba;ON', { topicoCifrado: 'riego/estado/bomba', nota: 'cifrado para otro tópico' });
+</script>
+</body>
+</html>
